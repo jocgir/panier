@@ -1,0 +1,22 @@
+name = "panier"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "panier"
+database_id = "replace-with-the-panier-database-id" # npx wrangler d1 create panier
+migrations_dir = "migrations"
+migrations_table = "panier_migrations"
+
+# The shared database of descaps.ca (Potluck's): accounts, sessions and groups. Panier never changes its schema.
+[[d1_databases]]
+binding = "PL"
+database_name = "potluck"
+database_id = "replace-with-the-potluck-database-id"
+
+[vars]
+# The session cookie is set for this domain, so that one sign-in is valid in every app of descaps.ca.
+COOKIE_DOMAIN = "descaps.ca"
+# A secret, not a var: ACCOUNTS_SECRET, the same in every app (npx wrangler pages secret put ACCOUNTS_SECRET).
+# Locally, .dev.vars holds ACCOUNTS_SECRET=anything and DEV=1 (codes are shown on the page, nothing is emailed).
