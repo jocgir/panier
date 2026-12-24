@@ -18,8 +18,6 @@ import * as S from './store.ts';
 import { bindAdd, drawStore, drawStreet, drawTour, tick, tourClick } from './tour.ts';
 
 const place = (): URLSearchParams => new URLSearchParams(location.hash.slice(1));
-const GRID =
-  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10c0-9 12-9 12 0M3 10h18l-2.500 10h-13zM9 14v3M15 14v3"/></svg>';
 
 function header(inner: string): string {
   const p = place(),
@@ -32,7 +30,7 @@ function header(inner: string): string {
         link('specials', 'nav.specials', p.has('specials')) +
         link('settings', 'nav.basket', p.has('settings'))
       : '';
-  return `<header><div class="w"><nav>${appSwitcher({ name: tx('layout.appName'), icon: GRID }, { lang: lang(), logo: LOGO + h('layout.appName'), home: '#', className: 'brand' })}<span class="tabs">${nav}</span>${langPicker(lang(), { label: tx('layout.language'), className: 'lang', langs: ['fr', 'en'] })}${s?.signedIn ? accountMenu({ lang: lang(), email: s.email, account: { href: `https://popote.descaps.ca/#account` } }) : ''}</nav>${inner}</div></header>`;
+  return `<header><div class="w"><nav>${appSwitcher('panier', { lang: lang(), logo: LOGO + h('layout.appName'), home: '#', className: 'brand' })}<span class="tabs">${nav}</span>${langPicker(lang(), { label: tx('layout.language'), className: 'lang', langs: ['fr', 'en'] })}${s?.signedIn ? accountMenu({ lang: lang(), email: s.email, account: { href: `https://popote.descaps.ca/#account` } }) : ''}</nav>${inner}</div></header>`;
 }
 const streetHead = (): string =>
   header(`<div class="sum"><h1 id="title"></h1><p id="sub"></p></div>`).replace('</header>', '<div id="street"></div></header>');
