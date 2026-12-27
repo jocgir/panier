@@ -53,6 +53,16 @@ with that address and accepts; until then it opens nothing. At most 10 emails a 
 4. `npm run deploy`.
 5. In the dashboard, **Workers & Pages → panier → Custom domains**: add `panier.descaps.ca`. Sign-in needs that domain.
 
+## Automatic deploy
+
+Every merge to `main` is deployed by GitHub Actions (the `deploy` job of `.github/workflows/tests.yml`) once the tests
+pass. `npm run deploy` still works by hand. The repository needs these Actions secrets: `CLOUDFLARE_API_TOKEN`
+(permissions: Cloudflare Pages Edit and D1 Read) and `CLOUDFLARE_ACCOUNT_ID`, plus `WRANGLER_TOML`, the content of your
+`wrangler.toml`: after changing that file, run `gh secret set WRANGLER_TOML < wrangler.toml`.
+
+Migrations stay manual: apply a new one with `npm run db:remote` before merging. A merge that brings one is not deployed
+until it is applied; then run the failed job again.
+
 ## API
 
 Create a token in Settings, Connections. It opens one basket, and only these:
