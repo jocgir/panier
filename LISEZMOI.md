@@ -22,3 +22,14 @@ npm run dev
 
 Ouvrez http://localhost:8792 et connectez-vous avec alex@example.test ou sacha@example.test : le code s'affiche sur la
 page, aucun courriel n'est envoyé. La première installation est décrite dans le README anglais.
+
+## Déploiement automatique
+
+Chaque fusion dans `main` est déployée par GitHub Actions (la tâche `deploy` de `.github/workflows/tests.yml`) une fois
+les tests réussis. `npm run deploy` fonctionne toujours à la main. Le dépôt a besoin de ces secrets Actions :
+`CLOUDFLARE_API_TOKEN` (permissions : Cloudflare Pages Edit et D1 Read) et `CLOUDFLARE_ACCOUNT_ID`, plus
+`WRANGLER_TOML`, le contenu de votre `wrangler.toml` : après avoir modifié ce fichier, lancez
+`gh secret set WRANGLER_TOML < wrangler.toml`.
+
+Les migrations restent manuelles : appliquez une nouvelle migration avec `npm run db:remote` avant de fusionner. Une
+fusion qui en apporte une n'est pas déployée tant qu'elle n'est pas appliquée ; relancez ensuite la tâche échouée.
