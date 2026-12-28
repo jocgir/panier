@@ -39,6 +39,8 @@ export interface SessionView {
   /** The account's id: the device's copy is kept under it. */
   id: string | null;
   email: string | null;
+  /** The address of the account's picture in Panier. */
+  image: string | null;
   lang: string | null;
   baskets: BasketView[];
   invites: InviteView[];

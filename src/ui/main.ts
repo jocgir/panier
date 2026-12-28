@@ -1,5 +1,6 @@
-// Entry point: (empty) the round · #store=<id> a store · #specials · #settings · #signin
+// Entry point: (empty) the round · #store=<id> a store · #specials · #settings · #account · #signin
 import { langOf } from 'descaps-common/i18n';
+import { mountAccountPage } from 'descaps-common/ui/account';
 import { appSwitcher, bindAppSwitchers } from 'descaps-common/ui/apps';
 import { bindHeaderEnds, headerEnd } from 'descaps-common/ui/header-end';
 import { startPwa } from 'descaps-common/ui/pwa';
@@ -25,16 +26,15 @@ function header(inner: string): string {
     `<a href="#${hash}"${on ? ' aria-current="page"' : ''}>${h(key)}</a>`;
   const nav =
     s?.signedIn && s.baskets.length
-      ? link('', 'nav.round', !p.has('specials') && !p.has('settings')) +
+      ? link('', 'nav.round', !p.has('specials') && !p.has('settings') && !p.has('account')) +
         link('specials', 'nav.specials', p.has('specials')) +
         link('settings', 'nav.basket', p.has('settings'))
       : '';
-  // Panier has no « My account » page of its own: its language menu stays for someone signed in.
+  // Signed in, the language is on « My account ».
   const end = headerEnd({
     lang: lang(),
-    account: s?.signedIn ? { email: s.email, account: { href: 'https://popote.descaps.ca/#account' } } : null,
+    account: s?.signedIn ? { image: s.image, email: s.email, account: { href: '#account', current: p.has('account') } } : null,
     picker: { label: tx('layout.language'), className: 'lang', langs: ['fr', 'en'] },
-    keepLang: true,
   });
   return `<header><div class="w"><nav>${appSwitcher('panier', { lang: lang(), logo: LOGO + h('layout.appName'), home: '#', className: 'brand' })}<span class="tabs">${nav}</span>${end}</nav>${inner}</div></header>`;
 }
@@ -56,6 +56,7 @@ function draw(): void {
     s = S.session;
   let page = p.has('store') ? 'store' : p.has('specials') ? 'specials' : p.has('settings') ? 'settings' : 'tour';
   if (!s?.signedIn) page = p.has('signin') ? 'signin' : 'welcome';
+  else if (p.has('account')) page = 'account';
   else if (!s.baskets.length) page = 'first';
   const id = [page, s?.id, S.basket()?.id, lang()].join(' ');
   const fresh = id !== drawn;
@@ -64,8 +65,9 @@ function draw(): void {
     document.title = tx('layout.appName');
     if (page === 'welcome') welcome();
     else if (page === 'signin') void signIn();
+    else if (page === 'account') accountDrawn = account();
     else if (page === 'first') first();
-    if (page === 'welcome' || page === 'signin' || page === 'first') return;
+    if (['welcome', 'signin', 'account', 'first'].includes(page)) return;
     const main = (html: string): string =>
       `${streetHead()}<main class="w"><p id="net" class="net" role="status" hidden></p>${invitesHtml()}${html}</main><footer>${h('layout.footer')}</footer>`;
     if (page === 'specials') {
@@ -103,15 +105,48 @@ function welcome(): void {
   app.innerHTML = `${header(`<div class="sum hello"><h1>${h('home.title')}</h1><p>${h('home.text')}</p>${off ? `<p>${h(S.online ? 'home.noLogin' : 'home.offline')}</p>` : `<a class="btn" href="#signin">${h('home.start')}</a>`}</div>`).replace('</header>', `<div id="street">${demoStreet()}</div></header>`)}
 <main class="w"><div class="cols three">${(['one', 'two', 'three'] as const).map(k => `<section><h2>${h(`home.${k}`)}</h2><p>${h(`home.${k}Text`)}</p></section>`).join('')}</div></main><footer>${h('layout.footer')}</footer>`;
 }
+const CLASSES = { button: 'btn', secondary: 'btn ghost', small: 'btn ghost', label: 'f', hint: 'hint', error: 'err', notice: 'notice' };
+const request = <T>(method: string, url: string, body?: unknown): Promise<T> => api<T>(method, url.replace(/^\/api/, ''), body);
+const notify = (text: string, error?: boolean): void => toast(text, undefined, error);
+/** « My account » is drawn after a call: the language menu waits for it, to give the focus back. */
+let accountDrawn: Promise<void> = Promise.resolve();
+/** « My account », the same in every app (descaps-common): among others, the picture used in Panier, and the language. */
+async function account(): Promise<void> {
+  app.innerHTML = `${header('')}<main class="w narrow"><div id="account"></div></main><footer>${h('layout.footer')}</footer>`;
+  let first = true;
+  try {
+    await mountAccountPage($('#account'), {
+      api: '/api/account',
+      lang: lang(),
+      classes: { ...CLASSES, section: 'card' },
+      request,
+      notify,
+      // The menu shows the picture and the address. The first call is only the page being drawn.
+      onChange: () => {
+        if (first) first = false;
+        else void refreshHeader();
+      },
+      onSignedOut: () => {
+        void signedOut();
+      },
+    });
+  } catch (e) {
+    toast((e as Error).message, undefined, true);
+  }
+}
+async function refreshHeader(): Promise<void> {
+  await S.loadSession();
+  if (S.session?.signedIn && place().has('account')) $('header').outerHTML = header('');
+}
 async function signIn(): Promise<void> {
   app.innerHTML = `${header('')}<main class="w narrow"><div class="card auth" id="signinForm"></div></main>`;
   try {
     await mountSignIn($('#signinForm'), {
       api: '/api/auth',
       lang: lang(),
-      classes: { button: 'btn', secondary: 'btn ghost', small: 'btn ghost', label: 'f', hint: 'hint', error: 'err', notice: 'notice' },
-      request: (method, url, body) => api(method, url.replace(/^\/api/, ''), body),
-      notify: (text: string, error?: boolean) => toast(text, undefined, error),
+      classes: CLASSES,
+      request,
+      notify,
       onSignedIn: () => {
         void enter();
       },
@@ -163,6 +198,9 @@ async function leave(): Promise<void> {
     toast((e as Error).message || tx('common.serverDown'), undefined, true);
     return;
   }
+  await signedOut();
+}
+async function signedOut(): Promise<void> {
   S.forget();
   await S.loadSession();
   location.hash = '';
@@ -185,6 +223,7 @@ bindHeaderEnds(l => {
   drawn = '';
   draw();
   pwa.setLang(l, tx('layout.appName'));
+  return accountDrawn;
 });
 useLang(lang());
 const pwa = startPwa({ lang: lang(), name: tx('layout.appName'), classes: { button: 'btn', secondary: 'btn ghost' } });

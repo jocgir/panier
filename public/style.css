@@ -412,6 +412,26 @@ input[type="checkbox"]:checked {
   justify-self: start;
 }
 
+/* « My account » (descaps-common's page): its hidden file field must not get the size of the visible ones */
+input.ap-file[type="file"] {
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+}
+#account section > * + * {
+  margin-top: 10px;
+}
+#account .ap-image {
+  align-content: start;
+}
+#account .ap-image .btn {
+  min-height: 40px;
+  padding: 4px 8px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
 /* The round */
 #add,
 .set form {

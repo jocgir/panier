@@ -106,6 +106,51 @@ test('signing up on the page opens a session', async () => {
   assert.deepEqual(s.baskets, []);
 });
 
+test('« My account » chooses the picture used in Panier, and in no other app', async () => {
+  const image = async () => (await ok('GET', '/session', undefined, 'sam')).image;
+  assert.equal(await image(), null);
+  // The start of a real WebP file: the server checks it.
+  const data = `data:image/webp;base64,${Buffer.from('RIFF\0\0\0\0WEBPVP8 made-up face').toString('base64')}`;
+  const first = (await ok('POST', '/account/images', { data }, 'sam')).images[0].id;
+  const second = (await ok('POST', '/account/images', { data }, 'sam')).images.find(x => x.id !== first).id;
+  await ok('POST', '/account/images/default', { id: first }, 'sam');
+  assert.equal(await image(), `/api/account-images/${first}`, 'the default one until another is chosen');
+
+  assert.equal((await ok('POST', '/account/images/here', { id: second }, 'sam')).app, 'panier');
+  assert.equal(await image(), `/api/account-images/${second}`);
+  const rows = JSON.parse(
+    wrangler('d1', 'execute', 'PL', '--json', '--command', "SELECT app, image_id FROM account_app_images WHERE account_id='acc-sam'"),
+  );
+  assert.deepEqual(rows[0].results, [{ app: 'panier', image_id: second }]);
+
+  // Someone else's picture is neither chosen nor seen.
+  const theirs = (await ok('POST', '/account/images', { data }, 'fan')).images[0].id;
+  const r = await call('POST', '/account/images/here', { id: theirs }, 'sam');
+  assert.ok(r.status >= 400 && r.status < 500, String(r.status));
+  assert.equal(await image(), `/api/account-images/${second}`);
+  const get = async (path, who) => {
+    const a = await fetch(BASE + '/api' + path, { headers: who ? { cookie: `pl_session=${who}` } : {} });
+    await a.arrayBuffer();
+    return a.status;
+  };
+  assert.equal(await get(`/account-images/${second}`, 'sam'), 200);
+  assert.equal(await get(`/account-images/${second}`, 'fan'), 404);
+  assert.equal(await get(`/account-images/${second}`), 401);
+  assert.equal(await get(`/account/images/${second}`, 'sam'), 404, 'no public address');
+});
+
+test('« My account » is refused when signed out', async () => {
+  for (const [method, path, body] of [
+    ['GET', '/account'],
+    ['POST', '/account/images', { data: 'x' }],
+    ['POST', '/account/images/here', { id: 'x' }],
+  ]) {
+    const r = await call(method, path, body);
+    assert.equal(r.status, 401);
+    assert.equal(r.data.code, 'account.loginRequired');
+  }
+});
+
 test('a basket: made, changed, read from where a device left off', async () => {
   const id = await fresh();
   const one = await ok('POST', `/baskets/${id}/sync`, { since: 0, changes: [] }, 'jules');

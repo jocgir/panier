@@ -12,6 +12,8 @@ sold and at what price, then plans the round: which stores to stop at, and what 
 - **Offline**: the app opens and works without a network; changes are sent when it is back, and merged field by field.
 - **Specials**: paste the lines of a flyer; each price is compared with those seen before, to tell real deals from others.
 - **Shared**, live, with people invited by email, or with a whole Potluck group, a sub-group or some of its people.
+- **« My account »** is the same page as in the other apps of descaps.ca: there, each person chooses the picture Panier
+  shows in its menu, and the language.
 - **Open**: a small API with personal tokens, for Home Assistant or Siri.
 
 ## Run it locally

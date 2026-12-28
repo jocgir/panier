@@ -12,6 +12,8 @@ mêmes groupes que les autres apps de [descaps.ca](https://potluck.descaps.ca/).
 - **Hors ligne** : l'app s'ouvre et fonctionne sans réseau ; les changements partent au retour et se fusionnent.
 - **Spéciaux** : collez les lignes d'une circulaire ; chaque prix est comparé à ceux déjà vus.
 - **Partagé** avec des personnes invitées par courriel, ou avec un groupe de Potluck, un sous-groupe ou certains membres.
+- **« Mon compte »** est la même page que dans les autres apps de descaps.ca : chacun y choisit la photo que Panier montre
+  dans son menu, et la langue.
 - **Ouvert** : une petite API à jetons, pour Home Assistant ou Siri.
 
 ## L'essayer sur son ordinateur
