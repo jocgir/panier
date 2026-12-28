@@ -1,7 +1,7 @@
 // Panier: the API (Cloudflare Pages Functions + D1). This file only routes requests: the code is in server/, the rules
 // shared with the page in shared/. Errors are { error, code }, in the request's language.
 import { pickLang, Refusal, type Lang } from 'descaps-common';
-import { authRoute, needAccount, saveLang, sessionView } from '../../server/account.ts';
+import { accountRoute, authRoute, needAccount, picture, saveLang, sessionView } from '../../server/account.ts';
 import { createBasket, deleteBasket, renameBasket, saveShares, shareOptions, sharesOf, sync } from '../../server/baskets.ts';
 import { t } from '../../server/i18n.ts';
 import { accept, invite, invitesOf, leave, uninvite } from '../../server/invites.ts';
@@ -25,6 +25,12 @@ const mine = (
 on('GET', '/session', (env, req) => sessionView(env, req));
 on('PUT', '/lang', (env, req, b) => saveLang(env, req, b));
 on('POST', '/auth(?:/.*)?', (env, req, b, p, lang) => authRoute(env, req, new URL(req.url).pathname.replace(/^\/api\/auth/, ''), b, lang));
+// « My account ». Not GET /account/images/:id, which would serve a picture to anyone: /account-images/:id does it.
+const account: Handler = (env, req, b, p, lang) =>
+  accountRoute(env, req, new URL(req.url).pathname.replace(/^\/api\/account/, ''), b, lang);
+on('GET', '/account', account);
+on('POST', '/account/.+', account);
+mine('GET', '/account-images/:id', (env, a, b, { id }) => picture(env, a, id!));
 mine('POST', '/baskets', (env, a, b) => createBasket(env, a, b));
 mine('PUT', '/baskets/:id', (env, a, b, { id }) => renameBasket(env, a, id!, b));
 mine('DELETE', '/baskets/:id', (env, a, b, { id }) => deleteBasket(env, a, id!));
