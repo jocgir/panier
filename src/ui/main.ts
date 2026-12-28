@@ -1,8 +1,7 @@
 // Entry point: (empty) the round · #store=<id> a store · #specials · #settings · #signin
 import { langOf } from 'descaps-common/i18n';
-import { bindLangPickers, langPicker } from 'descaps-common/ui';
-import { accountMenu, bindAccountMenus } from 'descaps-common/ui/account-menu';
 import { appSwitcher, bindAppSwitchers } from 'descaps-common/ui/apps';
+import { bindHeaderEnds, headerEnd } from 'descaps-common/ui/header-end';
 import { startPwa } from 'descaps-common/ui/pwa';
 import { mountSignIn, signOut } from 'descaps-common/ui/signin';
 import { GLYPHS } from '../../shared/model.ts';
@@ -30,7 +29,14 @@ function header(inner: string): string {
         link('specials', 'nav.specials', p.has('specials')) +
         link('settings', 'nav.basket', p.has('settings'))
       : '';
-  return `<header><div class="w"><nav>${appSwitcher('panier', { lang: lang(), logo: LOGO + h('layout.appName'), home: '#', className: 'brand' })}<span class="tabs">${nav}</span>${langPicker(lang(), { label: tx('layout.language'), className: 'lang', langs: ['fr', 'en'] })}${s?.signedIn ? accountMenu({ lang: lang(), email: s.email, account: { href: `https://popote.descaps.ca/#account` } }) : ''}</nav>${inner}</div></header>`;
+  // Panier has no « My account » page of its own: its language menu stays for someone signed in.
+  const end = headerEnd({
+    lang: lang(),
+    account: s?.signedIn ? { email: s.email, account: { href: 'https://popote.descaps.ca/#account' } } : null,
+    picker: { label: tx('layout.language'), className: 'lang', langs: ['fr', 'en'] },
+    keepLang: true,
+  });
+  return `<header><div class="w"><nav>${appSwitcher('panier', { lang: lang(), logo: LOGO + h('layout.appName'), home: '#', className: 'brand' })}<span class="tabs">${nav}</span>${end}</nav>${inner}</div></header>`;
 }
 const streetHead = (): string =>
   header(`<div class="sum"><h1 id="title"></h1><p id="sub"></p></div>`).replace('</header>', '<div id="street"></div></header>');
@@ -172,9 +178,8 @@ addEventListener('hashchange', () => {
   scrollTo(0, 0);
 });
 bindAppSwitchers();
-bindAccountMenus();
 enableDrag();
-bindLangPickers(l => {
+bindHeaderEnds(l => {
   setLang(l);
   if (S.session?.signedIn) api('PUT', '/lang', { lang: langOf(l) }).catch(() => {});
   drawn = '';
