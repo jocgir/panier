@@ -116,6 +116,10 @@ export async function accountRoute(env: Env, req: Request, path: string, body: B
     domain: env.COOKIE_DOMAIN ?? null,
     imageBase: IMAGES,
     sendCode: (purpose, to, code) => sendCode(cfg, req, lang, purpose, to, code),
+    sendNotice: (to, mail) => {
+      const app = t(lang, 'mail.appName');
+      return sendAccountMail(cfg, to, { ...mail, html: frame(app, mail.html) }, app);
+    },
   });
   return r ?? fail(404, 'request.notFound');
 }
