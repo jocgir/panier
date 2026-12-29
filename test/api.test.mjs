@@ -306,3 +306,19 @@ test('inviting by email, without touching the groups', async () => {
   const n = wrangler('d1', 'execute', 'PL', '--json', '--command', 'SELECT COUNT(*) AS n FROM members');
   assert.equal(JSON.parse(n)[0].results[0].n, 4);
 });
+
+test('passkeys: the app’s router lets their routes through, signing in without a session and adding only with one', async () => {
+  // Passkeys work on localhost, not on an IP address.
+  const post = (path, body = {}) =>
+    fetch(BASE.replace('127.0.0.1', 'localhost') + '/api/' + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const start = await post('auth/passkey-start');
+  assert.equal(start.status, 200);
+  const asked = await start.json();
+  assert.deepEqual([asked.rpId, asked.allowCredentials, asked.userVerification], ['localhost', [], 'required']);
+  assert.equal((await post('auth/passkey', { response: {} })).status, 400);
+  assert.equal((await post('account/passkeys/options')).status, 401);
+});

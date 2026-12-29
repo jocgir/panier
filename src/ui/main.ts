@@ -143,6 +143,7 @@ async function signIn(): Promise<void> {
   try {
     await mountSignIn($('#signinForm'), {
       api: '/api/auth',
+      account: '/api/account', // where a passkey offered after a code is added
       lang: lang(),
       classes: CLASSES,
       request,
